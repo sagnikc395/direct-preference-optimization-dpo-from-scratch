@@ -21,8 +21,19 @@ def log_softmax(logits, axis=-1):
 
     return result.numpy()
 
-# Step 2 - softmax (not yet solved)
-# TODO: implement
+# Step 2 - softmax
+import torch 
+
+def softmax(logits, axis=-1):
+    # TODO: Convert an array of logits into a probability distribution along a given axis
+    logit_tensor = torch.as_tensor(logits,dtype=torch.float64)
+    max_logit = torch.max(logit_tensor,dim=axis,keepdims=True).values
+    remaining_logits = logit_tensor - max_logit 
+    shifted_logits = torch.exp(remaining_logits)
+    sum_of_remaining_logits = torch.sum(shifted_logits,dim=axis,keepdims=True)
+
+    result = torch.div(shifted_logits , sum_of_remaining_logits)
+    return result.numpy()
 
 # Step 3 - gather_token_logprobs (not yet solved)
 # TODO: implement
