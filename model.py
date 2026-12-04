@@ -52,8 +52,15 @@ def gather_token_logprobs(log_probs, token_ids):
 
     return target_log_probs.detach().cpu().numpy().astype(np.float64)
 
-# Step 4 - masked_sequence_logprob (not yet solved)
-# TODO: implement
+# Step 4 - masked_sequence_logprob
+import torch 
+
+def masked_sequence_logprob(token_logprobs, mask):
+    # TODO: Sum per-token log-probabilities under a binary mask to obtain a single sequence log-probability per example.
+    token_logprobs_torch = torch.as_tensor(token_logprobs)
+    mask_torch = torch.as_tensor(mask)
+
+    return torch.sum(token_logprobs_torch * mask_torch , dim=-1)
 
 # Step 5 - init_policy_params (not yet solved)
 # TODO: implement
