@@ -35,8 +35,22 @@ def softmax(logits, axis=-1):
     result = torch.div(shifted_logits , sum_of_remaining_logits)
     return result.numpy()
 
-# Step 3 - gather_token_logprobs (not yet solved)
-# TODO: implement
+# Step 3 - gather_token_logprobs
+import torch 
+import numpy as np
+
+def gather_token_logprobs(log_probs, token_ids):
+    # TODO: Extract the log-probability of each observed token from a full vocab log-prob tensor...
+    log_probs_t = torch.as_tensor(log_probs, dtype=torch.float64)
+    token_ids_t = torch.as_tensor(token_ids, dtype=torch.long)
+    # expanding token_ids with a trailing singleton axis so it has shape 
+    index = token_ids_t.unsqueeze(-1).long()
+
+    gathered = torch.gather(log_probs_t, dim=-1, index=index)
+
+    target_log_probs = gathered.squeeze(-1)
+
+    return target_log_probs.detach().cpu().numpy().astype(np.float64)
 
 # Step 4 - masked_sequence_logprob (not yet solved)
 # TODO: implement
