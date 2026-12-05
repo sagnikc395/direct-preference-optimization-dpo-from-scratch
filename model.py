@@ -306,8 +306,22 @@ def dpo_pair_margin(policy_logprob_chosen, policy_logprob_rejected, ref_logprob_
 
     return margin.reshape(-1)
 
-# Step 16 - dpo_loss (not yet solved)
-# TODO: implement
+# Step 16 - dpo_loss
+def dpo_loss(policy_logprob_chosen, policy_logprob_rejected, ref_logprob_chosen, ref_logprob_rejected, beta):
+    # TODO: return the mean logistic loss on the DPO pair margins as a scalar float
+    margins = dpo_pair_margin(
+        policy_logprob_chosen,
+        policy_logprob_rejected,
+        ref_logprob_chosen,
+        ref_logprob_rejected,
+        beta,
+    )
+
+    margins_arr = np.asarray(margins,dtype=np.float64)
+    
+    #mean logistic loss 
+    loss = np.mean(np.logaddexp(0.0,-margins_arr))
+    return float(loss)
 
 # Step 17 - dpo_loss_grad (not yet solved)
 # TODO: implement
