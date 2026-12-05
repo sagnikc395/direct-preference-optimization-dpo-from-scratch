@@ -184,8 +184,13 @@ def bradley_terry_loss(reward_chosen, reward_rejected):
     neg_log_sigmoid = np.logaddexp(0.0,-margins)
     return float(np.mean(neg_log_sigmoid))
 
-# Step 10 - reward_accuracy (not yet solved)
-# TODO: implement
+# Step 10 - reward_accuracy
+def reward_accuracy(reward_chosen, reward_rejected):
+    # TODO: Fraction of pairs where chosen reward is strictly higher than rejected.
+    r_chosen = np.asarray(reward_chosen, dtype=np.float64)
+    r_rejected = np.asarray(reward_rejected,dtype=np.float64)
+
+    return float(np.mean(r_chosen> r_rejected))
 
 # Step 11 - build_preference_pairs (not yet solved)
 # TODO: implement
