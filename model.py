@@ -289,8 +289,22 @@ def policy_reference_logratio(policy_logprob, reference_logprob):
 
     return pi_theta - pi_Ref
 
-# Step 15 - dpo_pair_margin (not yet solved)
-# TODO: implement
+# Step 15 - dpo_pair_margin
+def dpo_pair_margin(policy_logprob_chosen, policy_logprob_rejected, ref_logprob_chosen, ref_logprob_rejected, beta):
+    # TODO: Compute the scaled DPO pair margin for a batch of preference pairs
+    chosen_logratio = policy_reference_logratio(
+        policy_logprob_chosen, ref_logprob_chosen
+    )
+
+    rejectd_logratio = policy_reference_logratio(
+        policy_logprob_rejected, ref_logprob_rejected
+    )
+
+    margin = float(beta) * (
+        np.asarray(chosen_logratio,dtype=np.float64) - np.asarray(rejectd_logratio,dtype=np.float64)
+    )
+
+    return margin.reshape(-1)
 
 # Step 16 - dpo_loss (not yet solved)
 # TODO: implement
