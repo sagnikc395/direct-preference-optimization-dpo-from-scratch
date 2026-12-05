@@ -449,13 +449,14 @@ def train_dpo(params, pairs, ref_logprobs, beta, learning_rate, num_steps, batch
                 "rejected": np.asarray(ref_logprobs["rejected"])[indices],
             }
         else:
-            ref_batch = [
-                {
-                    "chosen": ref_logprobs[i]["chosen"],
-                    "rejected": ref_logprobs[i]["rejected"],
-                }
-                for i in indices
-            ]
+            ref_batch = {
+                "chosen": np.asarray(
+                    [ref_logprobs[i]["chosen"] for i in indices], dtype=np.float64
+                ),
+                "rejected": np.asarray(
+                    [ref_logprobs[i]["rejected"] for i in indices], dtype=np.float64
+                ),
+            }
 
         current_params, step_metrics = dpo_train_step(
             current_params, batch, ref_batch, beta, learning_rate
@@ -583,6 +584,37 @@ def evaluate_dpo(params, pairs, ref_logprobs, beta: float) -> dict[str, float]:
         "frac_positive": float(margin_stats["frac_positive"]),
     }
 
-# Step 27 - run_dpo_pipeline (not yet solved)
-# TODO: implement
+# Step 27 - run_dpo_pipeline
+import copy 
+def run_dpo_pipeline(vocab_size, d_model, prompts, chosen_ids, rejected_ids, chosen_mask, rejected_mask, beta, learning_rate, num_steps, batch_size, rng=None):
+    # TODO: Wire the full DPO pipeline end-to-end from raw arrays to eval...
+    policy_params = init_policy_params(vocab_size, d_model, rng=rng)
+    ref_params = copy.deepcopy(policy_params)
+
+    pairs = build_preference_pairs(
+        prompts,
+        chosen_ids,
+        rejected_ids,
+        chosen_mask,
+        rejected_mask,
+    )
+    ref_logprobs = freeze_reference_logprobs(ref_params, pairs)
+
+    trained_params, history = train_dpo(
+        policy_params,
+        pairs,
+        ref_logprobs,
+        beta,
+        learning_rate,
+        num_steps,
+        batch_size,
+        rng=rng,
+    )
+    eval_metrics = evaluate_dpo(trained_params, pairs, ref_logprobs, beta)
+
+    return {
+        "params": trained_params,
+        "history": history,
+        "eval_metrics": eval_metrics,
+    }
 
