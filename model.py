@@ -170,8 +170,19 @@ def sequence_logprob_grad(params, token_ids, mask):
         "b_out": grad_b_out,
     }
 
-# Step 9 - bradley_terry_loss (not yet solved)
-# TODO: implement
+# Step 9 - bradley_terry_loss
+def bradley_terry_loss(reward_chosen, reward_rejected):
+    # TODO: Compute the mean Bradley-Terry pairwise preference loss...
+    
+    r_chosen = np.asarray(reward_chosen,dtype=np.float64)
+    r_rejected = np.asarray(reward_rejected,dtype=np.float64)
+
+    # reward margins 
+    margins = r_chosen - r_rejected
+
+    # numerically stable log sigmoid 
+    neg_log_sigmoid = np.logaddexp(0.0,-margins)
+    return float(np.mean(neg_log_sigmoid))
 
 # Step 10 - reward_accuracy (not yet solved)
 # TODO: implement
