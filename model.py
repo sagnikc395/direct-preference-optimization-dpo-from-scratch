@@ -118,8 +118,57 @@ def policy_sequence_logprob(params, token_ids, mask):
     token_logprobs = gather_token_logprobs(log_probs,token_ids)
     return masked_sequence_logprob(token_logprobs,mask)
 
-# Step 8 - sequence_logprob_grad (not yet solved)
-# TODO: implement
+# Step 8 - sequence_logprob_grad
+def sequence_logprob_grad(params, token_ids, mask):
+    # TODO: Compute gradients of the summed sequence log-probability w.r.t. params
+    
+    embed = params["embed"]
+    w_out = params["W_out"]
+    b_out = params["b_out"]
+
+    token_ids = np.asarray(token_ids,dtype=np.int64)
+    mask_arr = np.asarray(mask,dtype=np.float64)
+    batch_size, seq_len = token_ids.shape 
+    vocab_size = embed.shape[0]
+
+
+    # forward pass 
+    hidden = embed[token_ids]
+    d_model = hidden.shape[-1]
+    logits = policy_token_logits(params,token_ids)
+    probs = softmax(logits,axis=-1)
+
+    # d(log_prob_y) / d(logits_v)
+    grad_logits = -probs.copy()
+    batch_idx = np.arange(batch_size)[:,None]
+    time_idx = np.arange(seq_len)[None,:]
+    grad_logits[batch_idx,time_idx,token_ids] += 1.0
+    grad_logits *= mask_arr[...,None]
+
+    # gradients for b_out and W_out 
+    grad_b_out = np.sum(grad_logits, axis=(0, 1)).astype(np.asarray(b_out).dtype)
+
+    w_out_arr = np.asarray(w_out)
+    if w_out_arr.shape[0] == d_model:
+        grad_w_out = np.einsum("btd,btv->dv", hidden, grad_logits).astype(w_out_arr.dtype)
+        grad_hidden = grad_logits @ w_out_arr.T  # (B, T, D)
+    elif w_out_arr.shape[1] == d_model:
+        grad_w_out = np.einsum("btv,btd->vd", grad_logits, hidden).astype(w_out_arr.dtype)
+        grad_hidden = grad_logits @ w_out_arr  # (B, T, D)
+    else:
+        raise ValueError(
+            f"Incompatible W_out shape {w_out_arr.shape} for d_model={d_model}"
+        )
+
+    # Scatter-add hidden gradients back to token embeddings
+    grad_embed = np.zeros_like(embed, dtype=np.asarray(embed).dtype)
+    np.add.at(grad_embed, token_ids, grad_hidden)
+
+    return {
+        "embed": grad_embed,
+        "W_out": grad_w_out,
+        "b_out": grad_b_out,
+    }
 
 # Step 9 - bradley_terry_loss (not yet solved)
 # TODO: implement
