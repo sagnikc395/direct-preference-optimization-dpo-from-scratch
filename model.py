@@ -479,8 +479,16 @@ def length_normalized_logprob(seq_logprob, mask):
     safe_counts = torch.clamp(valid_counts, min=1.0)
     return seq_logprob_t / safe_counts
 
-# Step 21 - ipo_loss (not yet solved)
-# TODO: implement
+# Step 21 - ipo_loss
+def ipo_loss(policy_logprob_chosen, policy_logprob_rejected, ref_logprob_chosen, ref_logprob_rejected, beta):
+    # TODO: Evaluate mean squared IPO loss on unscaled log-ratio margins
+    chosen_logratio = policy_reference_logratio(policy_logprob_chosen, ref_logprob_chosen)
+    rejected_logratio = policy_reference_logratio(policy_logprob_rejected, ref_logprob_rejected)
+
+    margin = torch.as_tensor(chosen_logratio) - torch.as_tensor(rejected_logratio)
+    target = torch.as_tensor(1.0 / (2.0 * beta), dtype=margin.dtype, device=margin.device)
+
+    return torch.mean((margin - target) ** 2)
 
 # Step 22 - implicit_reward (not yet solved)
 # TODO: implement
