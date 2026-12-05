@@ -192,8 +192,36 @@ def reward_accuracy(reward_chosen, reward_rejected):
 
     return float(np.mean(r_chosen> r_rejected))
 
-# Step 11 - build_preference_pairs (not yet solved)
-# TODO: implement
+# Step 11 - build_preference_pairs
+def build_preference_pairs(prompts, chosen_ids, rejected_ids, chosen_mask, rejected_mask):
+    # TODO: Package raw arrays into a list of preference-pair dictionaries
+    
+    #convert stacked prompt and response arrays into DPO pref style 
+
+    choosen_ids_arr = np.asarray(chosen_ids)
+    rejected_ids_arr = np.asarray(rejected_ids)
+    chosen_mask_arr = np.asarray(chosen_mask)
+    rejected_mask_arr = np.asarray(rejected_mask)
+
+    num_examples = choosen_ids_arr.shape[0]
+    if isinstance(prompts, np.ndarray):
+        prompt_list = prompts.tolist()
+    else:
+        prompt_list = list(prompts)
+
+    pairs = []
+    for i in range(num_examples):
+        pairs.append(
+            {
+                "prompt":prompt_list[i],
+                "chosen_ids":choosen_ids_arr[i],
+                "rejected_ids":rejected_ids_arr[i],
+                "chosen_mask":chosen_mask_arr[i],
+                "rejected_mask":rejected_mask_arr[i],
+            }
+        )
+    
+    return pairs
 
 # Step 12 - sample_preference_batch (not yet solved)
 # TODO: implement
