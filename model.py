@@ -496,8 +496,12 @@ def implicit_reward(policy_logprob, reference_logprob, beta):
     log_ratio = policy_reference_logratio(policy_logprob,reference_logprob)
     return beta * log_ratio
 
-# Step 23 - preference_accuracy (not yet solved)
-# TODO: implement
+# Step 23 - preference_accuracy
+def preference_accuracy(policy_logprob_chosen, policy_logprob_rejected, ref_logprob_chosen, ref_logprob_rejected, beta):
+    # TODO: fraction of pairs where chosen has higher implicit DPO reward
+    reward_chosen = implicit_reward(policy_logprob_chosen,ref_logprob_chosen,beta)
+    reward_rejected = implicit_reward(policy_logprob_rejected,ref_logprob_rejected,beta)
+    return reward_accuracy(reward_chosen,reward_rejected)
 
 # Step 24 - kl_to_reference (not yet solved)
 # TODO: implement
