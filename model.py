@@ -109,8 +109,14 @@ def policy_token_logits(params, token_ids):
     
     return logits.astype(np.float64)
 
-# Step 7 - policy_sequence_logprob (not yet solved)
-# TODO: implement
+# Step 7 - policy_sequence_logprob
+def policy_sequence_logprob(params, token_ids, mask):
+    # TODO: Compute the total masked sequence log-probability under the current policy...
+    logits = policy_token_logits(params,token_ids)
+    log_probs = log_softmax(logits, axis=-1)
+
+    token_logprobs = gather_token_logprobs(log_probs,token_ids)
+    return masked_sequence_logprob(token_logprobs,mask)
 
 # Step 8 - sequence_logprob_grad (not yet solved)
 # TODO: implement
