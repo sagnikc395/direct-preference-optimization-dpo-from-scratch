@@ -509,8 +509,19 @@ def kl_to_reference(policy_logprob, reference_logprob):
     log_ratio = policy_reference_logratio(policy_logprob,reference_logprob)
     return float(np.mean(log_ratio))
 
-# Step 25 - reward_margin_stats (not yet solved)
-# TODO: implement
+# Step 25 - reward_margin_stats
+def reward_margin_stats(policy_logprob_chosen, policy_logprob_rejected, ref_logprob_chosen, ref_logprob_rejected, beta):
+    # TODO: Summarize implicit-reward margins with mean, std, and frac positive.
+    reward_chosen = implicit_reward(policy_logprob_chosen,ref_logprob_chosen,beta)
+    reward_rejected = implicit_reward(policy_logprob_rejected,ref_logprob_rejected,beta)
+
+    margins = np.asarray(reward_chosen) - np.asarray(reward_rejected)
+
+    return {
+        "mean_margin": float(np.mean(margins)),
+        "std_margin":float(np.std(margins)),
+        "frac_positive": float(np.mean(margins > 0)),
+    }
 
 # Step 26 - evaluate_dpo (not yet solved)
 # TODO: implement
