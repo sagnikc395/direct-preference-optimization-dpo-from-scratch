@@ -80,8 +80,34 @@ def init_policy_params(vocab_size, d_model, rng=None):
         "b_out": b_out,
     }
 
-# Step 6 - policy_token_logits (not yet solved)
-# TODO: implement
+# Step 6 - policy_token_logits
+def policy_token_logits(params, token_ids):
+    # TODO: Compute next-token logits for every position from policy params and token ids.
+    
+    # extract the parameters 
+    embeddings = params["embed"]
+    w_out = params["W_out"]
+    b_out = params.get("b_out",None)
+
+    # gather embeddings 
+    token_ids = np.asarray(token_ids,dtype=np.int64)
+    hidden = embeddings[token_ids]
+    d_model = hidden.shape[-1]
+
+    # project the hidden states to vocab logits 
+    if w_out.shape[0] == d_model:
+        logits = hidden @ w_out 
+    elif w_out.shape[1] == d_model:
+        logits = hidden @ w_out.T 
+    else:
+        raise ValueError(
+            f"Incompatible W_out shape {w_out.shape} for d_model={d_model}"
+        )
+    
+    if b_out is not None: 
+        logits = logits + b_out 
+    
+    return logits.astype(np.float64)
 
 # Step 7 - policy_sequence_logprob (not yet solved)
 # TODO: implement
