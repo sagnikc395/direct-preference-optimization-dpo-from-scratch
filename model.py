@@ -411,8 +411,61 @@ def dpo_train_step(params, batch, ref_logprobs_batch, beta, learning_rate):
 
     return updated_params, metrics
 
-# Step 19 - train_dpo (not yet solved)
-# TODO: implement
+# Step 19 - train_dpo
+def train_dpo(params, pairs, ref_logprobs, beta, learning_rate, num_steps, batch_size, rng=None):
+    # TODO: Sample batches, run DPO train steps, record per-step metrics.
+    if rng is None:
+        rng = np.random.default_rng()
+
+    current_params = {
+        key: np.asarray(val).copy() for key, val in params.items()
+    }
+    history = []
+    num_pairs = len(pairs)
+    replace = batch_size > num_pairs
+
+    for step in range(num_steps):
+        indices = rng.choice(num_pairs, size=batch_size, replace=replace)
+        sampled_pairs = [pairs[i] for i in indices]
+
+        batch = {
+            "chosen_ids": np.stack(
+                [np.asarray(p["chosen_ids"]) for p in sampled_pairs], axis=0
+            ),
+            "rejected_ids": np.stack(
+                [np.asarray(p["rejected_ids"]) for p in sampled_pairs], axis=0
+            ),
+            "chosen_mask": np.stack(
+                [np.asarray(p["chosen_mask"]) for p in sampled_pairs], axis=0
+            ),
+            "rejected_mask": np.stack(
+                [np.asarray(p["rejected_mask"]) for p in sampled_pairs], axis=0
+            ),
+        }
+
+        if isinstance(ref_logprobs, dict):
+            ref_batch = {
+                "chosen": np.asarray(ref_logprobs["chosen"])[indices],
+                "rejected": np.asarray(ref_logprobs["rejected"])[indices],
+            }
+        else:
+            ref_batch = [
+                {
+                    "chosen": ref_logprobs[i]["chosen"],
+                    "rejected": ref_logprobs[i]["rejected"],
+                }
+                for i in indices
+            ]
+
+        current_params, step_metrics = dpo_train_step(
+            current_params, batch, ref_batch, beta, learning_rate
+        )
+
+        record = dict(step_metrics)
+        record.setdefault("step", step)
+        history.append(record)
+
+    return current_params, history
 
 # Step 20 - length_normalized_logprob (not yet solved)
 # TODO: implement
