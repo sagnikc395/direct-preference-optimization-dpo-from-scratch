@@ -323,8 +323,72 @@ def dpo_loss(policy_logprob_chosen, policy_logprob_rejected, ref_logprob_chosen,
     loss = np.mean(np.logaddexp(0.0,-margins_arr))
     return float(loss)
 
-# Step 17 - dpo_loss_grad (not yet solved)
-# TODO: implement
+# Step 17 - dpo_loss_grad
+def dpo_loss_grad(params, batch, ref_logprobs_batch, beta):
+    # TODO: Evaluate DPO loss and return parameter gradients for the policy
+    chosen_ids = batch["chosen_ids"]
+    chosen_mask = batch["chosen_mask"]
+    rejected_ids = batch["rejected_ids"]
+    rejected_mask = batch["rejected_mask"]
+
+
+    if isinstance(ref_logprobs_batch, dict):
+        ref_chosen = np.asarray(ref_logprobs_batch["chosen"], dtype=np.float64)
+        ref_rejected = np.asarray(ref_logprobs_batch["rejected"], dtype=np.float64)
+    else:
+        ref_chosen = np.asarray(ref_logprobs_batch[0], dtype=np.float64)
+        ref_rejected = np.asarray(ref_logprobs_batch[1], dtype=np.float64)
+
+    # current policy seqeunce log-probs 
+    pi_chosen = np.asarray(
+        policy_sequence_logprob(params,chosen_ids,chosen_mask),dtype=np.float64
+    )
+    pi_rejected = np.asarray(
+        policy_sequence_logprob(params,rejected_ids,rejected_mask),dtype=np.float64
+    )
+
+    # dpo pair margins and mean logistic loss 
+    margins = np.asarray(
+        dpo_pair_margin(pi_chosen,pi_rejected,ref_chosen,ref_rejected,beta),
+        dtype=np.float64
+    )
+
+    batch_size = margins.shape[0]
+    loss = float(np.mean(np.logaddexp(0.0, -margins)))
+
+    # 3. d(loss)/d(margin_i) = -(1 / B) * sigmoid(-margin_i)
+    # Numerically stable sigmoid(-m) = 1 / (1 + exp(m)) = exp(-logaddexp(0, m))
+    dloss_dmargin = -(1.0 / batch_size) * np.exp(-np.logaddexp(0.0, margins))
+
+    # Since margin_i = beta * (pi_chosen_i - pi_rejected_i):
+    # d(loss)/d(pi_chosen_i)  =  beta * d(loss)/d(margin_i)
+    # d(loss)/d(pi_rejected_i) = -beta * d(loss)/d(margin_i)
+    beta_f = float(beta)
+    grad_pi_chosen = beta_f * dloss_dmargin      # shape (B,)
+    grad_pi_rejected = -beta_f * dloss_dmargin    # shape (B,)
+
+    # 4. Sequence log-prob gradients wrt params: dict of (B, ...) or summed per-seq grads
+    grads = {
+        key: np.zeros_like(np.asarray(val), dtype=np.float64)
+        for key, val in params.items()
+    }
+
+    for i in range(batch_size):
+        g_c = sequence_logprob_grad(
+            params, chosen_ids[i : i + 1], chosen_mask[i : i + 1]
+        )
+        g_r = sequence_logprob_grad(
+            params, rejected_ids[i : i + 1], rejected_mask[i : i + 1]
+        )
+
+        for key in params:
+            grads[key] += grad_pi_chosen[i] * np.asarray(g_c[key], dtype=np.float64)
+            grads[key] += grad_pi_rejected[i] * np.asarray(g_r[key], dtype=np.float64)
+
+    for key, val in params.items():
+        grads[key] = grads[key].astype(np.asarray(val).dtype)
+
+    return loss, grads
 
 # Step 18 - dpo_train_step (not yet solved)
 # TODO: implement
