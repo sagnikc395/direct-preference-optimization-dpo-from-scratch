@@ -223,8 +223,29 @@ def build_preference_pairs(prompts, chosen_ids, rejected_ids, chosen_mask, rejec
     
     return pairs
 
-# Step 12 - sample_preference_batch (not yet solved)
-# TODO: implement
+# Step 12 - sample_preference_batch
+def sample_preference_batch(pairs, batch_size, rng=None):
+    # TODO: Sample a mini-batch of preference pairs for one training step.
+    num_pairs = len(pairs)
+    replace = batch_size > num_pairs
+    indices = rng.choice(num_pairs,size=batch_size,replace=replace)
+    sampled = [pairs[i] for i in indices]
+
+    batch = {
+        "chosen_ids": np.stack([p["chosen_ids"] for p in sampled], axis=0),
+        "rejected_ids": np.stack([p["rejected_ids"] for p in sampled], axis=0),
+        "chosen_mask": np.stack([p["chosen_mask"] for p in sampled], axis=0),
+        "rejected_mask": np.stack([p["rejected_mask"] for p in sampled], axis=0),
+    }
+
+    if all("prompt" in p for p in sampled):
+        first_prompt = sampled[0]["prompt"]
+        if isinstance(first_prompt, np.ndarray):
+            batch["prompt"] = np.stack([p["prompt"] for p in sampled], axis=0)
+        else:
+            batch["prompt"] = [p["prompt"] for p in sampled]
+
+    return batch
 
 # Step 13 - freeze_reference_logprobs (not yet solved)
 # TODO: implement
