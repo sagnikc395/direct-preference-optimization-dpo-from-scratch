@@ -247,8 +247,39 @@ def sample_preference_batch(pairs, batch_size, rng=None):
 
     return batch
 
-# Step 13 - freeze_reference_logprobs (not yet solved)
-# TODO: implement
+# Step 13 - freeze_reference_logprobs
+def freeze_reference_logprobs(ref_params, pairs):
+    # TODO: Precompute and freeze reference-model sequence log-probabilities for every chosen and rejected response...
+    frozen = []
+    
+    for pair in pairs :
+        chosen_ids = pair['chosen_ids']
+        chosen_mask = pair['chosen_mask']
+        rejected_ids = pair['rejected_ids']
+        rejected_mask = pair['rejected_mask']
+
+        # policy_sequence_logprob extracts a batch dimensin (B,T)
+
+        chosen_lp = policy_sequence_logprob(
+            ref_params,
+            np.asarray(chosen_ids)[None,:],
+            np.asarray(chosen_mask)[None,:],
+        )
+
+        rejected_lp = policy_sequence_logprob(
+            ref_params,
+            np.asarray(rejected_ids)[None,:],
+            np.asarray(rejected_mask)[None,:],
+        )
+
+        frozen.append(
+            {
+                "chosen":float(np.asarray(chosen_lp).reshape(-1)[0]),
+                "rejected":float(np.asarray(rejected_lp).reshape(-1)[0]),
+            }
+        )
+
+    return frozen
 
 # Step 14 - policy_reference_logratio (not yet solved)
 # TODO: implement
