@@ -390,8 +390,26 @@ def dpo_loss_grad(params, batch, ref_logprobs_batch, beta):
 
     return loss, grads
 
-# Step 18 - dpo_train_step (not yet solved)
-# TODO: implement
+# Step 18 - dpo_train_step
+def dpo_train_step(params, batch, ref_logprobs_batch, beta, learning_rate):
+    # TODO: Execute one DPO gradient-descent update; return updated params + metrics
+    loss, grads = dpo_loss_grad(params,batch,ref_logprobs_batch,beta)
+
+    lr = float(learning_rate)
+    updated_params = {}
+    
+    for key,val in params.items():
+        param_arr = np.asarray(val)
+        grad_arr = np.asarray(grads[key],dtype=np.float64)
+        updated_params[key] = (param_arr.astype(np.float64) - lr * grad_arr).astype(
+            param_arr.dtype
+        )
+
+    metrics = {
+        "loss":float(loss),
+    }
+
+    return updated_params, metrics
 
 # Step 19 - train_dpo (not yet solved)
 # TODO: implement
