@@ -490,8 +490,11 @@ def ipo_loss(policy_logprob_chosen, policy_logprob_rejected, ref_logprob_chosen,
 
     return torch.mean((margin - target) ** 2)
 
-# Step 22 - implicit_reward (not yet solved)
-# TODO: implement
+# Step 22 - implicit_reward
+def implicit_reward(policy_logprob, reference_logprob, beta):
+    # TODO: return the vector of DPO implicit rewards for a batch of sequences
+    log_ratio = policy_reference_logratio(policy_logprob,reference_logprob)
+    return beta * log_ratio
 
 # Step 23 - preference_accuracy (not yet solved)
 # TODO: implement
