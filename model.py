@@ -523,8 +523,65 @@ def reward_margin_stats(policy_logprob_chosen, policy_logprob_rejected, ref_logp
         "frac_positive": float(np.mean(margins > 0)),
     }
 
-# Step 26 - evaluate_dpo (not yet solved)
-# TODO: implement
+# Step 26 - evaluate_dpo
+def evaluate_dpo(params, pairs, ref_logprobs, beta: float) -> dict[str, float]:
+    """Aggregate DPO evaluation metrics over a preference dataset."""
+    policy_chosen_list = []
+    policy_rejected_list = []
+
+    for pair in pairs:
+        policy_chosen_list.append(
+            policy_sequence_logprob(params, pair["chosen_ids"], pair["chosen_mask"])
+        )
+        policy_rejected_list.append(
+            policy_sequence_logprob(params, pair["rejected_ids"], pair["rejected_mask"])
+        )
+
+    policy_logprob_chosen = np.asarray(policy_chosen_list)
+    policy_logprob_rejected = np.asarray(policy_rejected_list)
+
+    if isinstance(ref_logprobs, dict):
+        ref_logprob_chosen = np.asarray(ref_logprobs["chosen"])
+        ref_logprob_rejected = np.asarray(ref_logprobs["rejected"])
+    else:
+        ref_logprob_chosen = np.asarray([item["chosen"] for item in ref_logprobs])
+        ref_logprob_rejected = np.asarray([item["rejected"] for item in ref_logprobs])
+
+    loss_val = dpo_loss(
+        policy_logprob_chosen,
+        policy_logprob_rejected,
+        ref_logprob_chosen,
+        ref_logprob_rejected,
+        beta,
+    )
+    acc_val = preference_accuracy(
+        policy_logprob_chosen,
+        policy_logprob_rejected,
+        ref_logprob_chosen,
+        ref_logprob_rejected,
+        beta,
+    )
+
+    all_policy_logprobs = np.concatenate([policy_logprob_chosen, policy_logprob_rejected])
+    all_ref_logprobs = np.concatenate([ref_logprob_chosen, ref_logprob_rejected])
+    kl_val = kl_to_reference(all_policy_logprobs, all_ref_logprobs)
+
+    margin_stats = reward_margin_stats(
+        policy_logprob_chosen,
+        policy_logprob_rejected,
+        ref_logprob_chosen,
+        ref_logprob_rejected,
+        beta,
+    )
+
+    return {
+        "dpo_loss": float(loss_val),
+        "preference_accuracy": float(acc_val),
+        "kl_to_reference": float(kl_val),
+        "mean_margin": float(margin_stats["mean_margin"]),
+        "std_margin": float(margin_stats["std_margin"]),
+        "frac_positive": float(margin_stats["frac_positive"]),
+    }
 
 # Step 27 - run_dpo_pipeline (not yet solved)
 # TODO: implement
