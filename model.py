@@ -467,8 +467,17 @@ def train_dpo(params, pairs, ref_logprobs, beta, learning_rate, num_steps, batch
 
     return current_params, history
 
-# Step 20 - length_normalized_logprob (not yet solved)
-# TODO: implement
+# Step 20 - length_normalized_logprob
+import torch 
+
+def length_normalized_logprob(seq_logprob, mask):
+    # TODO: Normalize sequence log-probabilities by their valid token counts.
+    seq_logprob_t = torch.as_tensor(seq_logprob)
+    mask_t = torch.as_tensor(mask, device=seq_logprob_t.device)
+
+    valid_counts = mask_t.sum(dim=-1).to(dtype=seq_logprob_t.dtype)
+    safe_counts = torch.clamp(valid_counts, min=1.0)
+    return seq_logprob_t / safe_counts
 
 # Step 21 - ipo_loss (not yet solved)
 # TODO: implement
